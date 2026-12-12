@@ -7,12 +7,17 @@ import android.os.*;
 import android.view.*;
 import android.widget.*;
 import android.media.AudioManager;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 
 public class FloatService extends Service {
     private WindowManager wm;
     private View bubble, panel;
     private WindowManager.LayoutParams bubbleParams, panelParams;
     private AudioManager audio;
+    private SeekBar currentSeek;
+    private LinearLayout panelLayout;
     private int dp(float v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
 
     @Override public void onCreate() {
@@ -29,6 +34,7 @@ public class FloatService extends Service {
         }
         wm = (WindowManager)getSystemService(WINDOW_SERVICE);
         showBubble();
+        applySavedColors();
     }
     private int overlayType() {
         return Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
@@ -39,7 +45,7 @@ public class FloatService extends Service {
         b.setTextSize(25);
         b.setTextColor(0xffffffff);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(makeBg(0xff252a33));
+        b.setBackground(makeBg(getBubbleColor()));
         bubble = b;
         bubbleParams = new WindowManager.LayoutParams(dp(58), dp(58), overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
@@ -72,6 +78,7 @@ public class FloatService extends Service {
     private void togglePanel() {
         if (panel != null) { wm.removeView(panel); panel = null; return; }
         LinearLayout layout = new LinearLayout(this);
+        panelLayout = layout;
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(dp(16), dp(12), dp(16), dp(10));
         layout.setBackground(makeBg(0xf21b1f26));
@@ -79,6 +86,9 @@ public class FloatService extends Service {
         label.setTextColor(0xffffffff); label.setTextSize(16); label.setText("Мультимедийная громкость");
         layout.addView(label);
         SeekBar seek = new SeekBar(this);
+        currentSeek = seek;
+        int tint = getThemeColor();
+        if (Build.VERSION.SDK_INT >= 21) { seek.setProgressTintList(ColorStateList.valueOf(tint)); seek.setThumbTintList(ColorStateList.valueOf(tint)); }
         int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         seek.setMax(max);
         seek.setProgress(audio.getStreamVolume(AudioManager.STREAM_MUSIC));
@@ -105,9 +115,26 @@ public class FloatService extends Service {
     private void updatePercent(TextView t, int p, int max) {
         t.setText(max == 0 ? "0%" : (p * 100 / max) + "%");
     }
-    @Override public int onStartCommand(Intent i, int flags, int id) { return START_STICKY; }
+    private int getThemeColor() {
+        return getSharedPreferences("volume_float_settings", MODE_PRIVATE).getInt("theme_color", Color.rgb(235,238,244));
+    }
+    private int getBubbleColor() {
+        return getSharedPreferences("volume_float_settings", MODE_PRIVATE).getInt("bubble_color", Color.rgb(37,42,51));
+    }
+    private void applySavedColors() {
+        if (bubble != null) bubble.setBackground(makeBg(getBubbleColor()));
+        if (currentSeek != null && Build.VERSION.SDK_INT >= 21) {
+            int tint = getThemeColor();
+            currentSeek.setProgressTintList(ColorStateList.valueOf(tint));
+            currentSeek.setThumbTintList(ColorStateList.valueOf(tint));
+        }
+    }
+    @Override public int onStartCommand(Intent i, int flags, int id) {
+        applySavedColors();
+        return START_STICKY;
+    }
     @Override public void onDestroy() {
-        if (panel != null) wm.removeView(panel);
+        if (panel != null) { wm.removeView(panel); panel = null; currentSeek = null; panelLayout = null; }
         if (bubble != null) wm.removeView(bubble);
         super.onDestroy();
     }
