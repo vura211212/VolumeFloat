@@ -35,11 +35,11 @@ public class FloatService extends Service {
     }
     private void showBubble() {
         TextView b = new TextView(this);
-        b.setText("♫");
-        b.setTextSize(26);
+        b.setText("♪");
+        b.setTextSize(25);
         b.setTextColor(0xffffffff);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(makeBg(0xff2767d8));
+        b.setBackground(makeBg(0xff252a33));
         bubble = b;
         bubbleParams = new WindowManager.LayoutParams(dp(58), dp(58), overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
@@ -74,7 +74,7 @@ public class FloatService extends Service {
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(dp(16), dp(12), dp(16), dp(10));
-        layout.setBackground(makeBg(0xee20242c));
+        layout.setBackground(makeBg(0xf21b1f26));
         TextView label = new TextView(this);
         label.setTextColor(0xffffffff); label.setTextSize(16); label.setText("Мультимедийная громкость");
         layout.addView(label);
